@@ -77,3 +77,35 @@ From this information, we can see that `veil.type` can safely be eliminated; the
 The only variable with missing values is `stalk.root`.  
 
 Some of the variables have a strong imbalance---there are so few of a class that the bar isn't visible, e.g., `ring.number`, `ring.type`, `spore.print.color`, `veil.color`.  These will need a closer look.  
+
+
+
+```{r}
+#install.packages("tidymodels")
+#install.packages("rpart")
+#install.packages("rpart.plot")
+library("tidymodels")
+library("rpart")
+library("rpart.plot")
+
+split <- initial_split(df, prop = 0.8)
+training <- training(split)
+testing <- testing(split)
+
+# decision tree using all vars
+fit_all <- rpart(class ~ ., data = training)
+prune_fit_all <- prune.rpart(fit, 0.05)
+
+rpart.plot(fit_all)
+rpart.plot(prune_fit_all)
+
+
+# decision tree using only a few vars
+fit <- rpart(class ~ habitat + odor + cap.shape + gill.color, data = training)
+prune_fit <- prune.rpart(fit, 0.05)
+
+rpart.plot(fit)
+rpart.plot(prune_fit)
+```
+
+
