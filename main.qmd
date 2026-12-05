@@ -98,8 +98,57 @@ prune_fit_all <- prune.rpart(fit, 0.05)
 
 rpart.plot(fit_all)
 rpart.plot(prune_fit_all)
+```
+This Decision Tree Model reveals that `odor` and `spore.print.color` may be two of the most important variables in classifying a mushroom as edible or poisonous. `Odor` separates does nearly all the separation, with `spore.print.color` only pulling out 1% of the data. The diagram also appears extremely confident, as both poisonous classifications give an estimated 100% chance of being poisonous, and the edible classification gives a 1% chance of actually being poisonous. Let's use cross-validation to check the results.
+
+```{r}
+all_vars_cv_samples <- vfold_cv(training)
 
 
+# create model, recipe, and workflow
+all_vars_model <- decision_tree(mode = "classification", 
+                             cost_complexity = tune(), 
+                             tree_depth = tune()) %>% 
+    set_engine("rpart")
+
+all_vars_recipe <- recipe(class ~ ., training) #%>% 
+    #step_novel(all_nominal()) %>% 
+    #step_unknown(all_nominal())
+
+all_vars_wf <- workflow() %>% 
+    add_model(all_vars_model) %>% 
+    add_recipe(all_vars_recipe)
+
+
+all_vars_tree_grid <- grid_regular(cost_complexity(),
+                          tree_depth(),
+                          levels = 5)
+
+all_vars_tree_res <- all_vars_wf %>% 
+    tune_grid(
+        resamples = all_vars_cv_samples,
+        grid = all_vars_tree_grid
+    )
+
+all_vars_best_tree <- all_vars_tree_res %>% 
+    select_best(metric = "accuracy")
+
+all_vars_final_wf <- all_vars_wf %>% 
+    finalize_workflow(all_vars_best_tree)
+
+all_vars_preds <- all_vars_final_wf %>% 
+    last_fit(split) %>% 
+    collect_predictions()
+
+all_vars_preds
+
+all_vars_final_wf %>% 
+    last_fit(split) %>% 
+    collect_metrics()
+```
+
+
+```{r}
 # decision tree using only a few vars
 fit <- rpart(class ~ habitat + odor + cap.shape + gill.color, data = training)
 prune_fit <- prune.rpart(fit, 0.05)
