@@ -78,6 +78,42 @@ The only variable with missing values is `stalk.root`.
 
 Some of the variables have a strong imbalance---there are so few of a class that the bar isn't visible, e.g., `ring.number`, `ring.type`, `spore.print.color`, `veil.color`.  These will need a closer look.  
 
+```{r}
+# remove veil.type, not needed
+df = select(df, -veil.type)
+
+# two-way table of stalk.root
+table(df$class, df$stalk.root)
+# manually one-hot encode the stalk.root variable, ignoring ? values  
+df = mutate(df, stalk.root.b=(stalk.root=='b'), 
+                stalk.root.c=(stalk.root=='c'),
+                stalk.root.e=(stalk.root=='e'), 
+                stalk.root.r=(stalk.root=='r')) %>%
+  select(-stalk.root)
+
+# some other two-way tables that might be of interest
+# some of these tables show that some mushrooms can be categorized by looking at a single variable
+# others will require looking at more variables.  
+table(df$class, df$gill.attachment)
+table(df$class, df$spore.print.color)
+table(df$class, df$veil.color)
+table(df$class, df$cap.surface)
+table(df$class, df$cap.shape)
+table(df$class, df$cap.color)
+#ring type is particularly useful here.  f, l, and n can immediately classify a mushroom.  
+#almost 1300 observations are l.  
+table(df$class, df$ring.type) 
+table(df$class, df$population) # this one is also pretty good
+table(df$class, df$stalk.color.above.ring) #stalk color also seems to be good.  
+table(df$class, df$stalk.color.below.ring)
+
+# I was also interested in how these variables relate
+# the matrix was close to diagonal, but not quite
+table(df$stalk.color.above.ring, df$stalk.color.below.ring)
+```
+Above, we removed veil.type and one-hot encoded stalk.root.  We also made some two-way tables for variables to look at their relationships.  Some variables are especially important because they can immediately classify some mushrooms.  E.g., in this dataset, if the mushroom's ring is large (stalk.ring='l'), it is poisonous, and there are nearly 1300 such observations.  These relationships will easily be picked up by tree-based models.  
+
+Tree-based models seem appropriate because they are good at mimicking how a human would "key out" a specimen with a field guide.  Dichotomous keys are common in wildlife identification guides.  
 
 
 ```{r}
