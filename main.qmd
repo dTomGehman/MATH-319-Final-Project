@@ -191,3 +191,33 @@ rpart.plot(prune_fit_no_odor)
 ```
 When `odor` is removed, we see other vars, such as `ring.type` and `habitat` provide 'certainty' in classification, but this time a few more steps are often needed to get there. When this tree is pruned down to just looking at `spore.print.color`, `gill.size`, and `ring.number`, we lose complete certainty across the board. 
 
+
+```{r}
+#install.packages("caret")
+#install.packages("factoextra")
+library(caret)
+library(factoextra)
+
+
+#one hot encode all vars
+OHE <- dummyVars(" ~ .", data = df)
+encoded_df <- data.frame(predict(OHE, newdata = df))
+
+encoded_df
+
+#kmeans unsupervised cluster analysis
+cluster_results <- kmeans(encoded_df, centers = 2, nstart = 25)
+
+# visualize clusters
+fviz_cluster(object = cluster_results, data = encoded_df)
+
+# visualize edible vs poisonous OHE
+kmeans <- fviz_cluster(object = cluster_results, data = encoded_df)
+kmeans$data$Category <- as.factor(df$class)
+
+ggplot(kmeans$data, aes(x, y, color = Category)) +
+  geom_point()
+
+```
+Comparing the kmeans classifications versus the edible versus poisonous classification, we see that they are actually pretty similar. We see some unique clusters in the graph, so maybe other clustering methods could be more effective.
+
