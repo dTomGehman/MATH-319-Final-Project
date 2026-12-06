@@ -221,3 +221,41 @@ ggplot(kmeans$data, aes(x, y, color = Category)) +
 ```
 Comparing the kmeans classifications versus the edible versus poisonous classification, we see that they are actually pretty similar. We see some unique clusters in the graph, so maybe other clustering methods could be more effective.
 
+
+Now, a look at hierarchical clustering.  
+```{r}
+library(cluster)
+library(dendextend)
+library(ggdendro)
+
+# we can reuse the encoded_df above
+temp = encoded_df[sample(nrow(encoded_df), 1000), ]
+
+#distance matrix.  manhattan is used; metric doesn't matter as 
+#  all variables are 1 or 0
+diss = dist(temp, method="manhattan")
+
+#use hclust function with complete linkage
+h_complete = hclust(diss, method="complete")
+
+#dendr = as.dendrogram(h_complete)
+#leaf_order <- h_complete$labels[h_complete$order]
+
+#use ggdendro function to convert type
+ddata=dendro_data(h_complete)
+
+#label the ddata according to 'e'/'p' labeling from original df
+labs = ddata$labels
+labs$class = df$class[  match(labs$label, rownames(df))  ]
+
+ggplot() + 
+  #plot tile to show the classes of the tree leaves
+  geom_tile(data=labs,  aes(x = x, y = 20, fill = class), width=1, height=40) +
+  scale_fill_manual(
+    values = c("e" = "green", "p" = "red")
+  ) +
+  #plot actual tree on top
+  geom_segment(data=segment(ddata), aes(x=x, y=y, xend=xend, yend=yend), size=0.15) 
+  
+
+```
