@@ -140,16 +140,12 @@ This Decision Tree Model reveals that `odor` and `spore.print.color` may be two 
 ```{r}
 all_vars_cv_samples <- vfold_cv(training)
 
-
-# create model, recipe, and workflow
 all_vars_model <- decision_tree(mode = "classification", 
                              cost_complexity = tune(), 
                              tree_depth = tune()) %>% 
     set_engine("rpart")
 
-all_vars_recipe <- recipe(class ~ ., training) #%>% 
-    #step_novel(all_nominal()) %>% 
-    #step_unknown(all_nominal())
+all_vars_recipe <- recipe(class ~ ., training)
 
 all_vars_wf <- workflow() %>% 
     add_model(all_vars_model) %>% 
@@ -182,15 +178,16 @@ all_vars_final_wf %>%
     last_fit(split) %>% 
     collect_metrics()
 ```
-
+Cross Validation shows that the Decision Tree Model was extremely accurate at classifying edible vs poisonous, as the accuracy was nearly exactly 100%. As mentioned before, this isn't much surprise, as many categories in the data have only samples that are strictly edible/poisonous. Unfortunately, in practice, mushroom edibility is not that straightforward, as this dataset is limited, and not all mushrooms of certain colors/shapes are strictly edible/poisonous.
 
 ```{r}
-# decision tree using only a few vars
-fit <- rpart(class ~ habitat + odor + cap.shape + gill.color, data = training)
-prune_fit <- prune.rpart(fit, 0.05)
+# decision tree not using odor in attempt to extract meaning form other vars
+fit_no_odor <- rpart(class ~ . - odor, data = training)
+prune_fit_no_odor <- prune.rpart(fit_no_odor, 0.05)
 
-rpart.plot(fit)
-rpart.plot(prune_fit)
+rpart.plot(fit_no_odor)
+rpart.plot(prune_fit_no_odor)
+
 ```
-
+When `odor` is removed, we see other vars, such as `ring.type` and `habitat` provide 'certainty' in classification, but this time a few more steps are often needed to get there. When this tree is pruned down to just looking at `spore.print.color`, `gill.size`, and `ring.number`, we lose complete certainty across the board. 
 
