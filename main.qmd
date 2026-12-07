@@ -202,6 +202,7 @@ library(factoextra)
 #one hot encode all vars
 OHE <- dummyVars(" ~ .", data = df)
 encoded_df <- data.frame(predict(OHE, newdata = df))
+encoded_df = select(encoded_df, -classp)
 
 encoded_df
 
@@ -229,6 +230,7 @@ library(dendextend)
 library(ggdendro)
 
 # we can reuse the encoded_df above
+set.seed(1)
 temp = encoded_df[sample(nrow(encoded_df), 1000), ]
 
 #distance matrix.  manhattan is used; metric doesn't matter as 
@@ -258,4 +260,24 @@ ggplot() +
   geom_segment(data=segment(ddata), aes(x=x, y=y, xend=xend, yend=yend), size=0.15) 
   
 
+```
+The above graph shows that hierarchical clustering tends to associate poisonous mushrooms together and edible mushrooms together, but it still isn't as simple has having a poisonous cluster and an edible cluster.  A cut made at a height at about 20 would produce a handful of clusters where all but the smallest clusters are pure (either all poisonous or all edible).  The result appeared similar for other random seeds.  
+
+
+As another supervised learning model, I'd like to take a look at how SVMs handle the data.  
+
+```{r}
+#we'll reuse the encoded_df again
+set.seed(1)
+svm_split=initial_split(encoded_df, prop=0.9)
+svm_train=training(svm_split)
+svm_test=testing(svm_split)
+
+library("e1071")
+svmfit = svm(classe ~ ., data=svm_train)
+svmpreds = predict(svmfit, svm_test)
+
+#this svm is for regression, but rounding produces predictions
+mean(svm_test$classe==round(svmpreds))
+#100% accuracy without tuning?  I'll mess with this and see how much I can simplify the model before accuracy drops significantly.  
 ```
