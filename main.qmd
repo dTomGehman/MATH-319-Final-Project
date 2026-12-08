@@ -204,6 +204,12 @@ OHE <- dummyVars(" ~ .", data = df)
 encoded_df <- data.frame(predict(OHE, newdata = df))
 encoded_df = select(encoded_df, -classp)
 
+encoded_df = select(encoded_df, -bruisesf, -gill.attachmentf, 
+                    -gill.spacingw, -gill.sizen, -stalk.shapet, 
+                    -stalk.root.bFALSE, -stalk.root.cFALSE, 
+                    -stalk.root.eFALSE, -stalk.root.rFALSE)
+
+
 encoded_df
 
 #kmeans unsupervised cluster analysis
@@ -231,7 +237,7 @@ library(ggdendro)
 
 # we can reuse the encoded_df above
 set.seed(1)
-temp = encoded_df[sample(nrow(encoded_df), 1000), ]
+temp = select(encoded_df,-classe)[sample(nrow(encoded_df), 1000), ]
 
 #distance matrix.  manhattan is used; metric doesn't matter as 
 #  all variables are 1 or 0
