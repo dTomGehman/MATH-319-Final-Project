@@ -130,7 +130,7 @@ testing <- testing(split)
 
 # decision tree using all vars
 fit_all <- rpart(class ~ ., data = training)
-prune_fit_all <- prune.rpart(fit, 0.05)
+prune_fit_all <- prune.rpart(fit_all, 0.05)
 
 rpart.plot(fit_all)
 rpart.plot(prune_fit_all)
