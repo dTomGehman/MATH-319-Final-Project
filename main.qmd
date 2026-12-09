@@ -237,11 +237,13 @@ library(ggdendro)
 
 # we can reuse the encoded_df above
 set.seed(1)
-temp = select(encoded_df,-classe)[sample(nrow(encoded_df), 1000), ]
+#temp = select(encoded_df,-classe)[sample(nrow(encoded_df), 1000), ]
+temp = encoded_df[sample(nrow(encoded_df), 1000), ]
 
 #distance matrix.  manhattan is used; metric doesn't matter as 
 #  all variables are 1 or 0
-diss = dist(temp, method="manhattan")
+#diss = dist(temp, method="manhattan")
+diss = dist(select(temp, -classe), method="manhattan")
 
 #use hclust function with complete linkage
 h_complete = hclust(diss, method="complete")
@@ -269,6 +271,31 @@ ggplot() +
 ```
 The above graph shows that hierarchical clustering tends to associate poisonous mushrooms together and edible mushrooms together, but it still isn't as simple has having a poisonous cluster and an edible cluster.  A cut made at a height at about 20 would produce a handful of clusters where all but the smallest clusters are pure (either all poisonous or all edible).  The result appeared similar for other random seeds.  
 
+
+I decided to cut the tree at different heights to see how pure the clusters were; these are the results.  
+```{r}
+cut30 = cutree(h_complete, h=30)
+cut30 = as.data.frame(cut30)
+labs$clust30 = cut30$cut30[ match(labs$label, rownames(cut30)) ]
+
+cut25 = cutree(h_complete, h=25)
+cut25 = as.data.frame(cut25)
+labs$clust25 = cut25$cut25[ match(labs$label, rownames(cut25)) ]
+
+cut20 = cutree(h_complete, h=20)
+cut20 = as.data.frame(cut20)
+labs$clust20 = cut20$cut20[ match(labs$label, rownames(cut20)) ]
+
+cut17 = cutree(h_complete, h=17)
+cut17 = as.data.frame(cut17)
+labs$clust17 = cut17$cut17[ match(labs$label, rownames(cut17)) ]
+
+table(labs$class, labs$clust30)
+table(labs$class, labs$clust25)
+table(labs$class, labs$clust20)
+table(labs$class, labs$clust17)
+
+```
 
 As another supervised learning model, I'd like to take a look at how SVMs handle the data.  
 
