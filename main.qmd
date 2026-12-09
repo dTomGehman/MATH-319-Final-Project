@@ -280,10 +280,56 @@ svm_train=training(svm_split)
 svm_test=testing(svm_split)
 
 library("e1071")
+#initial svm testing with no tuning.  
 svmfit = svm(classe ~ ., data=svm_train)
 svmpreds = predict(svmfit, svm_test)
-
 #this svm is for regression, but rounding produces predictions
 mean(svm_test$classe==round(svmpreds))
 #100% accuracy without tuning?  I'll mess with this and see how much I can simplify the model before accuracy drops significantly.  
+
+
+#retrying the svm with linear kernel and forcing classification 
+#  instead of regression produces the same results.  
+encoded_df2 = mutate_all(encoded_df, as.factor)
+set.seed(1)
+svm_split2=initial_split(encoded_df2, prop=0.9)
+svm_train2=training(svm_split2)
+svm_test2=testing(svm_split2)
+
+svmfit2 = svm(classe ~ ., data=svm_train2, kernel="linear")
+svmpreds2 = predict(svmfit2, svm_test2)
+mean(svm_test2$classe==round(svmpreds2))
+
+#here, let's look at feature importance, grabbing the model's 
+#  most important features for classifying one way or the other.  
+importance_coefs = as.data.frame(t(t(svmfit2$coefs) %*% svmfit2$SV))
+importance_coefs = arrange(importance_coefs, V1)
+arrange(tail(importance_coefs, n=20), -V1)
+head(importance_coefs, n=20)
+
+#odor alone can achieve 99.016% accuracy.  
+svmfit3 = svm(classe ~ 
+                odorl+odora+odorn+odorc+
+                #stalk.surface.above.ringk,
+                spore.print.colorr,
+              data=svm_train2, kernel="linear")
+svmpreds3 = predict(svmfit3, svm_test2)
+mean(svm_test2$classe==(svmpreds3))
+
+#however, in the real world, odors are hard to classify. 
+#here's an svm with some easy-to-identify field marks from the top features
+svmfit4 = svm(classe ~ 
+                spore.print.colorr+spore.print.colorb+spore.print.colork+
+                spore.print.colorw+spore.print.coloru+
+                #bruisest+
+                stalk.surface.above.ringk+stalk.surface.below.ringy+
+                stalk.color.below.ringw+stalk.color.below.ringw+stalk.color.below.ringn+
+                gill.colorb
+                #habitatm+habitatw+habitatg+
+                #stalk.root.eTRUE
+              ,
+              data=svm_train2, kernel="linear")
+svmpreds4 = predict(svmfit4, svm_test2)
+mean(svm_test2$classe==(svmpreds4))
+
 ```
