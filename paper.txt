@@ -1,0 +1,24 @@
+* Questions and Goals: The questions you wish to answer and the goals of the project. You should have multiple questions that you answer in the project. Not all of them need to be questions that require modeling to answer, but some of them need to be.
+* Data Acquisition: The project describes how the data was obtained and gives substantial backround on the data. 
+* Data Preprocessing: Throughout the project, the proper preprocessing techniques (variable transformations, reshaping data, etc.) are utilized.
+* Exploratory Data Analysis: Proper exploratory plots and summarizes are utilized to describe the data and showcase certain interesting aspects of the data that you will explore later in the project.
+* Modeling and Analysis: This is a large portion of the project! You work toward answer the questions/goals you stated at the beginning. Your project needs to include at least 3 modeling techniques we discussed in class. You will fit, tune, and compare the methods. You will discuss the results and why they make sense in context. This section can include a wide range of modeling techniques. Your proposal should be focused on describing what you want to do in this section.
+* Data Product: You present your data, models, and conclusions in a professional manner. This could include an interactive data product.
+
+
+  In our project, we sought to explore the use of machine learning in classifying mushrooms as edible or poisonous.
+Some specific questions we sought to answer are, "What traits of mushrooms correlate to it being poisonous?", "How 
+certain can a ML model be in classifying mushroom edibitlity?", and "What are some of the most common attributes of
+mushrooms?". To answer these questions, we looked at the "UC Irvine Mushroom Dataset", which contains over 8,000 
+samples of Agaricoid and Lepiotoid mushrooms, with 23 species in total. These are superficially similar (but not 
+necessarily closely related) mushrooms that all have a few things in common: they are North American saprotrophs 
+that have partial veils and mostly free gills; i.e., they are typical lawn mushrooms and the like. The purpose of 
+the dataset is to be used to determine the edibility of the mushrooms: The "class" variable indicates whether or 
+not the mushroom is definitely edible or not. As some species have unknown edibility, and no one is eager to test 
+their edibility for sure, these species are grouped into the poisonous group. The species are not known to us, but 
+all of the samples of each species are in one category or the other. The remaining 22 features of the dataset are 
+categorical characteristics representing the field marks of each observation. One important note on the data is 
+that it contains hypothetical data based off of real field collected data. The author of the dataset noted that 
+this was due to ethical implications of people trusting their life to results from ML models ran on this dataset.
+
+  
