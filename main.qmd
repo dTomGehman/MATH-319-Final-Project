@@ -415,7 +415,14 @@ importance_coefs = as.data.frame(t(t(svmfit2$coefs) %*% svmfit2$SV))
 importance_coefs = arrange(importance_coefs, V1)
 arrange(tail(importance_coefs, n=10), -V1)
 head(importance_coefs, n=10)
+importance_coefs = arrange(mutate(importance_coefs, absv = abs(V1)), V1)
+ggplot(head(importance_coefs, n=20), aes(x=reorder(rownames(head(importance_coefs, n=20)), absv), y=absv)) +
+  geom_col() +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+  labs(title="SVM Feature Importance", x="Feature", y="Importance Coefficient")
+
 ```
+
 
 Given these, we retrained the model a couple times.  The model achieved over 99% accuracy on only odor and spore print color (r - green).  
 
