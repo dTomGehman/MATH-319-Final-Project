@@ -255,7 +255,7 @@ head(encoded_df)
 cluster_results <- kmeans(encoded_df, centers = 2, nstart = 25)
 
 # visualize clusters
-fviz_cluster(object = cluster_results, data = encoded_df)
+fviz_cluster(object = cluster_results, data = encoded_df, main = "Two Group Cluster: Edible vs. Poisonous")
 
 # visualize edible vs poisonous OHE
 kmeans <- fviz_cluster(object = cluster_results, data = encoded_df)
@@ -275,10 +275,11 @@ We do see some unique clusters in the graph though, so maybe other clustering me
 ```{r}
 
 #kmeans unsupervised cluster analysis
+set.seed(15)
 cluster_results_23 <- kmeans(encoded_df, centers = 23, nstart = 25)
 
 # visualize clusters
-fviz_cluster(object = cluster_results_23, data = encoded_df)
+fviz_cluster(object = cluster_results_23, data = encoded_df, main = "Twenty-Three Group Cluster: Species Identification")
 
 # visualize edible vs poisonous OHE
 kmeans_23 <- fviz_cluster(object = cluster_results_23, data = encoded_df)
