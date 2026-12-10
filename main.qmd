@@ -413,11 +413,13 @@ Because the variables are already scaled (0-1), we can use the SVM's weights to 
 #  most important features for classifying one way or the other.  
 importance_coefs = as.data.frame(t(t(svmfit2$coefs) %*% svmfit2$SV))
 importance_coefs = arrange(importance_coefs, V1)
-arrange(tail(importance_coefs, n=20), -V1)
-head(importance_coefs, n=20)
+arrange(tail(importance_coefs, n=10), -V1)
+head(importance_coefs, n=10)
 ```
 
 Given these, we retrained the model a couple times.  The model achieved over 99% accuracy on only odor and spore print color (r - green).  
+
+We also took a look at some other variables and added in some of the easiest ones to identify, and this achieved abou 91% accuracy.  
 
 ```{r}
 #odor alone can achieve 99.016% accuracy.  
@@ -447,6 +449,13 @@ mean(svm_test2$classe==(svmpreds4))
 
 ```
 
-WRITE MORE HERE...
 
-CONCLUSION HERE...
+## Concluding Thoughts
+
+The supervised models achieved very high accuracy on this dataset.  In both the SVM and the Decision Tree, we found that some variables had a much stronger effect than others; in fact, it only takes two variables to get 99% accuracy on this dataset.  With more features added back in, achieving 100% accuracy was easy.  
+
+We experimented with unsupervised learning as well because we are unaware of the exact species in the dataset.  Generally, mushrooms of the same species should be clustered together, and as we found, a handful of edible species are clustered near each other as a handful of poisonous ones, with some mixing.  Clustering is not meant to be a classifier, but the larger clusters could be used to fairly confidently classify new observations (such as with HClust).  
+
+In the real world, it is essential to identify the species before consuming a mushroom.  In this experiment, we showed that in a pool of 23 species, only a few variables are needed to classify most or all of them.  We think that if the species names were included in the dataset, we could probably run multi-class classification and get similar results, as our models already partially do this in a way we can't fully see.   
+
+We think that the Decision Tree model is especially convenient for this dataset because it models a human-like decision flow, like a naturalist examining a specimen with a key.  Because a single tree achieved such high accuracy, we skipped bagging and boosting models in favor of others.  SVMs are less like keys and more similar to a person comparing the most difficult specimens of two classes.  The clustering methods are blind and compare all features equally.  
