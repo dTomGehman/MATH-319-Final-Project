@@ -1,6 +1,8 @@
 ---
 title: "Final Project - Poisonous Mushroom Classification"
 format: pdf
+execute:
+  warning: false
 ---
 
 ## Questions to Answer
