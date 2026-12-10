@@ -6,7 +6,7 @@ format: pdf
 ## Questions to Answer
 - What traits of mushrooms correlate to it being poisonous?
 - How certain can a ML model be in classifying mushroom edibility?
-- What are some of the most common traits of mushrooms?
+- How well do models perform without the knowledge of species?
 
 ## Description and Goals
 
