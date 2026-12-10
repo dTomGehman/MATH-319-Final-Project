@@ -3,11 +3,19 @@ title: "Final Project - Poisonous Mushroom Classification"
 format: html
 ---
 
+## Questions to Answer
+- What traits of mushrooms correlate to it being poisonous?
+- How certain can a ML model be in classifying mushroom edibility?
+- What are some of the most common traits of mushrooms?
+
 ## Description and Goals
 
 In this project, we look at the [UC Irvine Mushroom Dataset](https://archive.ics.uci.edu/dataset/73/mushroom).  It contains over 8,000 samples of Agaricoid and Lepiotoid mushrooms in 23 species total.  These are superficially similar (but not necessarily closely related) mushrooms that all have a few things in common:  they are North American saprotrophs that have partial veils and mostly free gills; i.e., they are typical lawn mushrooms and the like.  
 
-The purpose of the dataset is to be used to determine the edibility of the mushrooms:  The "class" variable indicates whether or not the mushroom is definitely edible or not.  As some species have unknown edibility, and no one is eager to test their edibility for sure, these species are grouped into the poisonous group.  The species are not known to us, but all of the samples of each species are in one category or the other.  
+The purpose of the dataset is to be used to determine the edibility of the mushrooms:  The "class" variable indicates whether or not the mushroom is definitely edible or not.  As some species have unknown edibility, and no one is eager to test their edibility for sure, these species are grouped into the poisonous group.  The species are not known to us, but all of the samples of each species are in one category or the other. 
+
+One important note on the data is that it contains hypothetical data based off of real field collected data. The author of the dataset noted that this was due to ethical implications of people trusting their life to results from ML models ran on this dataset.
+
 
 ```{r}
 raw = read.csv("mushrooms.csv")
@@ -134,6 +142,7 @@ prune_fit_all <- prune.rpart(fit_all, 0.05)
 
 rpart.plot(fit_all)
 rpart.plot(prune_fit_all)
+
 ```
 This Decision Tree Model reveals that `odor` and `spore.print.color` may be two of the most important variables in classifying a mushroom as edible or poisonous. `Odor` separates does nearly all the separation, with `spore.print.color` only pulling out 1% of the data. The diagram also appears extremely confident, as both poisonous classifications give an estimated 100% chance of being poisonous, and the edible classification gives a 1% chance of actually being poisonous. Let's use cross-validation to check the results.
 
@@ -178,7 +187,7 @@ all_vars_final_wf %>%
     last_fit(split) %>% 
     collect_metrics()
 ```
-Cross Validation shows that the Decision Tree Model was extremely accurate at classifying edible vs poisonous, as the accuracy was nearly exactly 100%. As mentioned before, this isn't much surprise, as many categories in the data have only samples that are strictly edible/poisonous. Unfortunately, in practice, mushroom edibility is not that straightforward, as this dataset is limited, and not all mushrooms of certain colors/shapes are strictly edible/poisonous.
+Cross Validation shows that the Decision Tree Model was extremely accurate at classifying edible vs poisonous, as the accuracy was nearly exactly 100%. As mentioned before, this isn't much surprise, as many categories in the data have only samples that are strictly edible/poisonous. Unfortunately, in practice, mushroom edibility is not that straightforward, as this dataset is limited, and not all mushrooms of certain colors/shapes are strictly edible/poisonous. And on top of that, it can be very difficult to distinguish one feature from another, for example, how certain can one be that a mushroom is yellow not white.
 
 ```{r}
 # decision tree not using odor in attempt to extract meaning form other vars
@@ -189,8 +198,16 @@ rpart.plot(fit_no_odor)
 rpart.plot(prune_fit_no_odor)
 
 ```
-When `odor` is removed, we see other vars, such as `ring.type` and `habitat` provide 'certainty' in classification, but this time a few more steps are often needed to get there. When this tree is pruned down to just looking at `spore.print.color`, `gill.size`, and `ring.number`, we lose complete certainty across the board. 
+When `odor` is removed, we see other vars, such as `ring.type` and `habitat` provide 'certainty' in classification, but this time a few more steps are often needed to get there. When this tree is pruned down to just looking at `spore.print.color`, `gill.size`, and `ring.number`, we lose complete certainty across the board.
 
+
+```{r}
+# decision tree with no complexity pruning
+fit_all_extended <- rpart(class ~ ., data = training, control = rpart.control(minsplit = 20, minbucket = 7, maxdepth = 30, cp = 0))
+rpart.plot(fit_all_extended)
+
+```
+Going back to our original decision tree, I am not quite satisfied with the 1% miss-classification of edibility. In the real world we can not afford to have any uncertainty. To remedy this we changed the 'cp' parameter to 0, to force the tree to skip pruning off really small branches. The resulting tree gives us 100% certainty in classification (in regards to this dataset), at a worst case of 6 decisions needed.
 
 ```{r}
 #install.packages("caret")
@@ -204,6 +221,8 @@ OHE <- dummyVars(" ~ .", data = df)
 encoded_df <- data.frame(predict(OHE, newdata = df))
 encoded_df = select(encoded_df, -classp)
 
+# after one-hot-encoding we delete redundant variables that are true or false, adding bias if not removed, as
+# their weight would be double counted
 encoded_df = select(encoded_df, -bruisesf, -gill.attachmentf, 
                     -gill.spacingw, -gill.sizen, -stalk.shapet, 
                     -stalk.root.bFALSE, -stalk.root.cFALSE, 
@@ -226,11 +245,14 @@ ggplot(kmeans$data, aes(x, y, color = Category)) +
   geom_point()
 
 ```
-Comparing the kmeans classifications versus the edible versus poisonous classification, we see that they are actually pretty similar. We see some unique clusters in the graph, so maybe other clustering methods could be more effective.
+Comparing the kmeans classifications versus the edible versus poisonous classification, we see that they are actually pretty similar. The data shows that many poisonous mushrooms are distinctively poisonous, but many of the edible mushrooms are quite similar to some poisonous mushrooms.
+
+We do see some unique clusters in the graph though, so maybe other clustering methods could be more effective.
 
 
 Now, a look at hierarchical clustering.  
 ```{r}
+#install.packages("ggdendro")
 library(cluster)
 library(dendextend)
 library(ggdendro)
@@ -297,6 +319,8 @@ table(labs$class, labs$clust17)
 
 ```
 
+As shown in the tables, even cutting the the tree at height 17 left multiple un-pure clusters.
+
 As another supervised learning model, I'd like to take a look at how SVMs handle the data.  
 
 ```{r}
@@ -325,7 +349,7 @@ svm_test2=testing(svm_split2)
 
 svmfit2 = svm(classe ~ ., data=svm_train2, kernel="linear")
 svmpreds2 = predict(svmfit2, svm_test2)
-mean(svm_test2$classe==round(svmpreds2))
+mean(svm_test2$classe==svmpreds2)
 
 #here, let's look at feature importance, grabbing the model's 
 #  most important features for classifying one way or the other.  
@@ -360,3 +384,5 @@ svmpreds4 = predict(svmfit4, svm_test2)
 mean(svm_test2$classe==(svmpreds4))
 
 ```
+
+...
