@@ -52,6 +52,9 @@ head(raw)
 ```
 
 ```{r}
+#| message: false
+#| warnings: false
+
 # put libraries here
 library(tidyverse)
 library(tidymodels)
@@ -109,7 +112,8 @@ df = mutate(df, stalk.root.b=(stalk.root=='b'),
   select(-stalk.root)
 
 # some other two-way tables that might be of interest
-# some of these tables show that some mushrooms can be categorized by looking at a single variable
+# some of these tables show that some mushrooms can be categorized by 
+#    looking at a single variable
 # others will require looking at more variables.  
 table(df$class, df$gill.attachment)
 table(df$class, df$spore.print.color)
@@ -117,7 +121,8 @@ table(df$class, df$veil.color)
 table(df$class, df$cap.surface)
 table(df$class, df$cap.shape)
 table(df$class, df$cap.color)
-#ring type is particularly useful here.  f, l, and n can immediately classify a mushroom.  
+#ring type is particularly useful here.  f, l, and n can immediately 
+#   classify a mushroom.  
 #almost 1300 observations are l.  
 table(df$class, df$ring.type) 
 table(df$class, df$population) # this one is also pretty good
@@ -149,7 +154,7 @@ rpart.plot(fit_all)
 rpart.plot(prune_fit_all)
 
 ```
-This Decision Tree Model reveals that `odor` and `spore.print.color` may be two of the most important variables in classifying a mushroom as edible or poisonous. `Odor` separates does nearly all the separation, with `spore.print.color` only pulling out 1% of the data. The diagram also appears extremely confident, as both poisonous classifications give an estimated 100% chance of being poisonous, and the edible classification gives a 1% chance of actually being poisonous. Let's use cross-validation to check the results.
+This Decision Tree Model reveals that `odor` and `spore.print.color` may be two of the most important variables in classifying a mushroom as edible or poisonous. `Odor` does nearly all the separation, with `spore.print.color` only pulling out 1% of the data. The diagram also appears extremely confident, as both poisonous classifications give an estimated 100% chance of being poisonous, and the edible classification gives a 1% chance of actually being poisonous. Let's use cross-validation to check the results.
 
 #### Cross Validation
 
@@ -199,7 +204,8 @@ Cross Validation shows that the Decision Tree Model was extremely accurate at cl
 #### Eliminating `odor` Variable
 
 ```{r}
-# decision tree not using odor in attempt to extract meaning form other vars
+# decision tree not using odor in attempt to extract meaning form 
+#    other vars
 fit_no_odor <- rpart(class ~ . - odor, data = training)
 prune_fit_no_odor <- prune.rpart(fit_no_odor, 0.05)
 
@@ -230,8 +236,9 @@ OHE <- dummyVars(" ~ .", data = df)
 encoded_df <- data.frame(predict(OHE, newdata = df))
 encoded_df = select(encoded_df, -classp)
 
-# after one-hot-encoding we delete redundant variables that are true or false, adding bias if not removed, as
-# their weight would be double counted
+# after one-hot-encoding we delete redundant variables that are 
+#    true or false, adding bias if not removed, as
+#    their weight would be double counted
 encoded_df = select(encoded_df, -bruisesf, -gill.attachmentf, 
                     -gill.spacingw, -gill.sizen, -stalk.shapet, 
                     -stalk.root.bFALSE, -stalk.root.cFALSE, 
@@ -261,7 +268,25 @@ ggplot(kmeans$data, aes(x, y, color = Category)) +
 ```
 Comparing the kmeans classifications versus the edible versus poisonous classification, we see that they are actually pretty similar. The data shows that many poisonous mushrooms are distinctively poisonous, but many of the edible mushrooms are quite similar to some poisonous mushrooms.
 
-We do see some unique clusters in the graph though, so maybe other clustering methods could be more effective.
+We do see some unique clusters in the graph though, so maybe other clustering methods could be more effective. But before we try other clustering methods, let us see what happens when we use a k of 23 to try and distinguish the 23 species in the dataset.
+
+#### KMeans, K=23
+
+```{r}
+
+#kmeans unsupervised cluster analysis
+cluster_results_23 <- kmeans(encoded_df, centers = 23, nstart = 25)
+
+# visualize clusters
+fviz_cluster(object = cluster_results_23, data = encoded_df)
+
+# visualize edible vs poisonous OHE
+kmeans_23 <- fviz_cluster(object = cluster_results_23, data = encoded_df)
+kmeans_23$data$Category <- as.factor(df$class)
+
+```
+Unfortunately, it is quite difficult to distinguish all 23 colors apart from one another, but it is interesting to see some potential species easily separated from others.
+
 
 ## Hierarchical Clustering
 
@@ -359,7 +384,8 @@ svmfit = svm(classe ~ ., data=svm_train)
 svmpreds = predict(svmfit, svm_test)
 #this svm is for regression, but rounding produces predictions
 mean(svm_test$classe==round(svmpreds))
-#100% accuracy without tuning?  I'll mess with this and see how much I can simplify the model before accuracy drops significantly.  
+#100% accuracy without tuning?  I'll mess with this and see how much I 
+#    can simplify the model before accuracy drops significantly.  
 
 
 #retrying the svm with linear kernel and forcing classification 
@@ -421,4 +447,6 @@ mean(svm_test2$classe==(svmpreds4))
 
 ```
 
-...
+WRITE MORE HERE...
+
+CONCLUSION HERE...
