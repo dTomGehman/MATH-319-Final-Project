@@ -62,7 +62,7 @@ library(dendextend)
 library(ggdendro)
 library(caret)
 library(factoextra)
-
+library("e1071")
 
 df = tibble(raw)
 ```
@@ -237,7 +237,7 @@ encoded_df = select(encoded_df, -bruisesf, -gill.attachmentf,
                     -stalk.root.bFALSE, -stalk.root.cFALSE, 
                     -stalk.root.eFALSE, -stalk.root.rFALSE)
 
-encoded_df
+head(encoded_df)
 ```
 
 #### KMeans, K=2
@@ -255,7 +255,8 @@ kmeans <- fviz_cluster(object = cluster_results, data = encoded_df)
 kmeans$data$Category <- as.factor(df$class)
 
 ggplot(kmeans$data, aes(x, y, color = Category)) +
-  geom_point()
+  geom_point() +
+  labs(title="Class Plot", x="Dim1", y="Dim2")
 
 ```
 Comparing the kmeans classifications versus the edible versus poisonous classification, we see that they are actually pretty similar. The data shows that many poisonous mushrooms are distinctively poisonous, but many of the edible mushrooms are quite similar to some poisonous mushrooms.
@@ -296,7 +297,8 @@ ggplot() +
     values = c("e" = "green", "p" = "red")
   ) +
   #plot actual tree on top
-  geom_segment(data=segment(ddata), aes(x=x, y=y, xend=xend, yend=yend), size=0.15) 
+  geom_segment(data=segment(ddata), aes(x=x, y=y, xend=xend, yend=yend), size=0.15) +
+  labs(title = "HClust Dendrogram with Class Highlighting", x="Observations", y="Height")
   
 
 ```
@@ -343,6 +345,8 @@ As shown in the tables, even cutting the the tree at height 17 left multiple un-
 
 As another supervised learning model, I'd like to take a look at how SVMs handle the data.  
 
+Starting off, without tuning, both RBF and linear kernels got perfect accuracy scores on the data.  
+
 ```{r}
 #we'll reuse the encoded_df again
 set.seed(1)
@@ -350,7 +354,6 @@ svm_split=initial_split(encoded_df, prop=0.9)
 svm_train=training(svm_split)
 svm_test=testing(svm_split)
 
-library("e1071")
 #initial svm testing with no tuning.  
 svmfit = svm(classe ~ ., data=svm_train)
 svmpreds = predict(svmfit, svm_test)
@@ -370,6 +373,15 @@ svm_test2=testing(svm_split2)
 svmfit2 = svm(classe ~ ., data=svm_train2, kernel="linear")
 svmpreds2 = predict(svmfit2, svm_test2)
 mean(svm_test2$classe==svmpreds2)
+```
+
+#### Feature Importance
+
+Because the predictions were so easy to make, there isn't much tuning to be done, so we test the SVM on a subset of features to test its accuracy.  
+
+Because the variables are already scaled (0-1), we can use the SVM's weights to get an idea of feature importance.  Here are the 20 strongest features in each direction.  
+
+```{r}
 
 #here, let's look at feature importance, grabbing the model's 
 #  most important features for classifying one way or the other.  
@@ -377,7 +389,11 @@ importance_coefs = as.data.frame(t(t(svmfit2$coefs) %*% svmfit2$SV))
 importance_coefs = arrange(importance_coefs, V1)
 arrange(tail(importance_coefs, n=20), -V1)
 head(importance_coefs, n=20)
+```
 
+Given these, we retrained the model a couple times.  The model achieved over 99% accuracy on only odor and spore print color (r - green).  
+
+```{r}
 #odor alone can achieve 99.016% accuracy.  
 svmfit3 = svm(classe ~ 
                 odorl+odora+odorn+odorc+
