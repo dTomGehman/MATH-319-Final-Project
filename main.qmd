@@ -275,6 +275,7 @@ We do see some unique clusters in the graph though, so maybe other clustering me
 ```{r}
 
 #kmeans unsupervised cluster analysis
+set.seed(15)
 cluster_results_23 <- kmeans(encoded_df, centers = 23, nstart = 25)
 
 # visualize clusters
