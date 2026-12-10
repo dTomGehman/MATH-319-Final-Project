@@ -144,7 +144,7 @@ rpart.plot(fit_all)
 rpart.plot(prune_fit_all)
 
 ```
-This Decision Tree Model reveals that `odor` and `spore.print.color` may be two of the most important variables in classifying a mushroom as edible or poisonous. `Odor` separates does nearly all the separation, with `spore.print.color` only pulling out 1% of the data. The diagram also appears extremely confident, as both poisonous classifications give an estimated 100% chance of being poisonous, and the edible classification gives a 1% chance of actually being poisonous. Let's use cross-validation to check the results.
+This Decision Tree Model reveals that `odor` and `spore.print.color` may be two of the most important variables in classifying a mushroom as edible or poisonous. `Odor` does nearly all the separation, with `spore.print.color` only pulling out 1% of the data. The diagram also appears extremely confident, as both poisonous classifications give an estimated 100% chance of being poisonous, and the edible classification gives a 1% chance of actually being poisonous. Let's use cross-validation to check the results.
 
 ```{r}
 all_vars_cv_samples <- vfold_cv(training)
