@@ -1,6 +1,6 @@
 ---
 title: "Final Project - Poisonous Mushroom Classification"
-format: html
+format: pdf
 ---
 
 ## Questions to Answer
@@ -54,6 +54,15 @@ head(raw)
 ```{r}
 # put libraries here
 library(tidyverse)
+library(tidymodels)
+library(rpart)
+library(rpart.plot)
+library(cluster)
+library(dendextend)
+library(ggdendro)
+library(caret)
+library(factoextra)
+
 
 df = tibble(raw)
 ```
@@ -121,17 +130,13 @@ table(df$stalk.color.above.ring, df$stalk.color.below.ring)
 ```
 Above, we removed veil.type and one-hot encoded stalk.root.  We also made some two-way tables for variables to look at their relationships.  Some variables are especially important because they can immediately classify some mushrooms.  E.g., in this dataset, if the mushroom's ring is large (stalk.ring='l'), it is poisonous, and there are nearly 1300 such observations.  These relationships will easily be picked up by tree-based models.  
 
-Tree-based models seem appropriate because they are good at mimicking how a human would "key out" a specimen with a field guide.  Dichotomous keys are common in wildlife identification guides.  
+## Decision Trees
 
+Tree-based models seem appropriate for this dataset because they are good at mimicking how a human would "key out" a specimen with a field guide.  Dichotomous keys are common in wildlife identification guides.  A decision tree is an intuitive way to implement and display this computation, especially on categorical data. 
+
+#### Initial Attempt
 
 ```{r}
-#install.packages("tidymodels")
-#install.packages("rpart")
-#install.packages("rpart.plot")
-library("tidymodels")
-library("rpart")
-library("rpart.plot")
-
 split <- initial_split(df, prop = 0.8)
 training <- training(split)
 testing <- testing(split)
@@ -145,6 +150,8 @@ rpart.plot(prune_fit_all)
 
 ```
 This Decision Tree Model reveals that `odor` and `spore.print.color` may be two of the most important variables in classifying a mushroom as edible or poisonous. `Odor` does nearly all the separation, with `spore.print.color` only pulling out 1% of the data. The diagram also appears extremely confident, as both poisonous classifications give an estimated 100% chance of being poisonous, and the edible classification gives a 1% chance of actually being poisonous. Let's use cross-validation to check the results.
+
+#### Cross Validation
 
 ```{r}
 all_vars_cv_samples <- vfold_cv(training)
@@ -189,6 +196,8 @@ all_vars_final_wf %>%
 ```
 Cross Validation shows that the Decision Tree Model was extremely accurate at classifying edible vs poisonous, as the accuracy was nearly exactly 100%. As mentioned before, this isn't much surprise, as many categories in the data have only samples that are strictly edible/poisonous. Unfortunately, in practice, mushroom edibility is not that straightforward, as this dataset is limited, and not all mushrooms of certain colors/shapes are strictly edible/poisonous. And on top of that, it can be very difficult to distinguish one feature from another, for example, how certain can one be that a mushroom is yellow not white.
 
+#### Eliminating `odor` Variable
+
 ```{r}
 # decision tree not using odor in attempt to extract meaning form other vars
 fit_no_odor <- rpart(class ~ . - odor, data = training)
@@ -200,22 +209,22 @@ rpart.plot(prune_fit_no_odor)
 ```
 When `odor` is removed, we see other vars, such as `ring.type` and `habitat` provide 'certainty' in classification, but this time a few more steps are often needed to get there. When this tree is pruned down to just looking at `spore.print.color`, `gill.size`, and `ring.number`, we lose complete certainty across the board.
 
+#### Un-pruned Trees
 
 ```{r}
 # decision tree with no complexity pruning
 fit_all_extended <- rpart(class ~ ., data = training, control = rpart.control(minsplit = 20, minbucket = 7, maxdepth = 30, cp = 0))
 rpart.plot(fit_all_extended)
-
 ```
 Going back to our original decision tree, I am not quite satisfied with the 1% miss-classification of edibility. In the real world we can not afford to have any uncertainty. To remedy this we changed the 'cp' parameter to 0, to force the tree to skip pruning off really small branches. The resulting tree gives us 100% certainty in classification (in regards to this dataset), at a worst case of 6 decisions needed.
 
+## K-Means Clustering
+
+We wanted to examine how closely unsupervised clusters follow the categorization of edibility.  We think that the poisonous mushrooms in general will be similar to other types of poisonous mushrooms, as well as edible ones bein similar among themselves.   
+
+Before beginning, we one-hot-encoded our data to use in the rest of this project.  
+
 ```{r}
-#install.packages("caret")
-#install.packages("factoextra")
-library(caret)
-library(factoextra)
-
-
 #one hot encode all vars
 OHE <- dummyVars(" ~ .", data = df)
 encoded_df <- data.frame(predict(OHE, newdata = df))
@@ -228,8 +237,12 @@ encoded_df = select(encoded_df, -bruisesf, -gill.attachmentf,
                     -stalk.root.bFALSE, -stalk.root.cFALSE, 
                     -stalk.root.eFALSE, -stalk.root.rFALSE)
 
-
 encoded_df
+```
+
+#### KMeans, K=2
+
+```{r}
 
 #kmeans unsupervised cluster analysis
 cluster_results <- kmeans(encoded_df, centers = 2, nstart = 25)
@@ -249,14 +262,13 @@ Comparing the kmeans classifications versus the edible versus poisonous classifi
 
 We do see some unique clusters in the graph though, so maybe other clustering methods could be more effective.
 
+## Hierarchical Clustering
 
-Now, a look at hierarchical clustering.  
+Hierarchical Clustering is an agglomerative method and is easier to interpret than KMeans.  Each point starts as its own cluster, and at each step, the nearest clusters are joined together, until all is one cluster.  This creates a nice tree, which we can slice to see clusters and analyze their composition.  
+
+We use a subset of the data here.  The Manhattan metric is used for distance---in fact, it doesn't matter what metric we use, because the data is one-hot encoded.  We cluster with complete linkage.  
+
 ```{r}
-#install.packages("ggdendro")
-library(cluster)
-library(dendextend)
-library(ggdendro)
-
 # we can reuse the encoded_df above
 set.seed(1)
 #temp = select(encoded_df,-classe)[sample(nrow(encoded_df), 1000), ]
@@ -269,9 +281,6 @@ diss = dist(select(temp, -classe), method="manhattan")
 
 #use hclust function with complete linkage
 h_complete = hclust(diss, method="complete")
-
-#dendr = as.dendrogram(h_complete)
-#leaf_order <- h_complete$labels[h_complete$order]
 
 #use ggdendro function to convert type
 ddata=dendro_data(h_complete)
@@ -293,8 +302,11 @@ ggplot() +
 ```
 The above graph shows that hierarchical clustering tends to associate poisonous mushrooms together and edible mushrooms together, but it still isn't as simple has having a poisonous cluster and an edible cluster.  A cut made at a height at about 20 would produce a handful of clusters where all but the smallest clusters are pure (either all poisonous or all edible).  The result appeared similar for other random seeds.  
 
+#### Two-way Tables of Clusters
 
-I decided to cut the tree at different heights to see how pure the clusters were; these are the results.  
+I decided to cut the tree at different heights to see how pure the clusters were; these are the results. 
+
+Each table has the generated clusters arbitrarily numbered across the top.  The number of edible and poisonous observations is listed for each.  As the height decreases, the number of clusters increases, and they tend to get more pure (more '0's).  
 ```{r}
 cut30 = cutree(h_complete, h=30)
 cut30 = as.data.frame(cut30)
@@ -308,18 +320,26 @@ cut20 = cutree(h_complete, h=20)
 cut20 = as.data.frame(cut20)
 labs$clust20 = cut20$cut20[ match(labs$label, rownames(cut20)) ]
 
+
 cut17 = cutree(h_complete, h=17)
 cut17 = as.data.frame(cut17)
 labs$clust17 = cut17$cut17[ match(labs$label, rownames(cut17)) ]
 
+cat("\n\n\nHeight:  30\n\n")
 table(labs$class, labs$clust30)
+
+cat("\n\nHeight:  25\n")
 table(labs$class, labs$clust25)
+cat("\n\nHeight:  20\n\n")
 table(labs$class, labs$clust20)
+cat("\n\nHeight:  17\n")
 table(labs$class, labs$clust17)
 
 ```
 
 As shown in the tables, even cutting the the tree at height 17 left multiple un-pure clusters.
+
+## Support Vector Machines
 
 As another supervised learning model, I'd like to take a look at how SVMs handle the data.  
 
